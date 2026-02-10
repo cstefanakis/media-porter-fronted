@@ -58,7 +58,7 @@ export default {
       subtitle : subtitle.value,
     }
       try {
-        const response = await axios.post('http://localhost:8080/api/movies/filter-movies', filterRequest);
+        const response = await axios.post('http://localhost:8081/api/movies/filter-movies', filterRequest);
         movies.value = [];
         movies.value = response.data.content;
       } catch (error) {

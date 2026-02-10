@@ -15,6 +15,7 @@ export default defineComponent({
     <RouterLink class="top-menu-button" to="/music-menu">Music</RouterLink>
     <RouterLink class="top-menu-button" to="/photos-menu">Photos</RouterLink>
     <RouterLink class="top-menu-button" to="/ebooks-menu">e-Books</RouterLink>
+    <RouterLink class="top-menu-button" to="/login-menu">login</RouterLink>
   </div>
 </template>
 

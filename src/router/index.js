@@ -16,6 +16,9 @@ import MusicMenuComponent from '../components/music/MusicMenuComponent.vue'
 import PhotosMenuComponent from '../components/Photos/photosMenuComponent.vue'
 // E-books components
 import EbooksMenuComponent from '../components/ebooks/EbooksMenuComponent.vue'
+// Login components
+import LoginComponent from '../components/login/LoginComponent.vue'
+
 
 const routes = [
       {
@@ -105,6 +108,14 @@ const routes = [
         name: 'ebooks-menu',
         components: {
           left: EbooksMenuComponent
+        }
+      },
+      //login routers
+      {
+        path: '/login-menu',
+        name: 'login-menu',
+        components: {
+          main: LoginComponent
         }
       }
 ]

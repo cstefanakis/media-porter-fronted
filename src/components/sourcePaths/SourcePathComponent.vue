@@ -1,12 +1,14 @@
 <script>
 import { ref, onMounted } from 'vue';
 import axios from 'axios';
+
 export default {
     setup() {
         const sources = ref([]);
         const path = ref('');
         const title = ref('');
-        const type = ref('');
+        const pathType = ref('');
+        const libraryItem = ref('');
         const loading = ref(false);
         const sourceForm = ref('hidden');
 
@@ -15,17 +17,21 @@ export default {
                 const form = {
                     path: path.value,
                     title: title.value,
-                    type: type.value
-                }
-                const response = await axios.post('http://localhost:8080/api/sources', form);
+                    pathType: pathType.value,
+                    libraryItem: libraryItem.value
+                };
+
+                const response = await axios.post('http://localhost:8081/api/sources', form);
                 sources.value.push(response.data);
-                console.log('Created:', response.data);
+
                 path.value = '';
                 title.value = '';
-                type.value = '';
+                pathType.value = '';
+                libraryItem.value = '';
+
             } catch (error) {
                 console.error('Error creating source:', error);
-                alert('Failed to create SourcePath.');
+                alert('Unauthorized or server error');
             }
             sourceForm.value = 'hidden';
         };
@@ -33,7 +39,12 @@ export default {
         onMounted(async () => {
             loading.value = true;
             try {
-                const response = await axios.get('http://localhost:8080/api/sources');
+                const token = localStorage.getItem('token');
+                const response = await axios.get('http://localhost:8081/api/sources', {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                });
                 sources.value = response.data;
             } catch (error) {
                 console.error('Error fetching sources:', error);
@@ -42,28 +53,59 @@ export default {
             }
         });
 
-        const openForm = () => {
-            sourceForm.value = 'form';
+       const updateSource = async (id) => {
+        loading.value = true;
+        try {
+            await axios.put(
+            `http://localhost:8081/api/sources/${id}`,
+            {
+                path: path.value,
+                title: title.value,
+                pathType: pathType.value,
+                libraryItem: libraryItem.value
+            },
+            {
+                headers: {
+                Authorization: localStorage.getItem('token')
+                }
+            }
+            );
+        } catch (error) {
+            console.error('Error updating source:', error);
+        } finally {
+            loading.value = false;
         }
+        };
+
+        const openForm = () => {
+            sourceForm.value = 'visible';
+            path.value = '';
+            title.value = '';
+            pathType.value = '';
+            libraryItem.value = '';
+        };
 
         const closeForm = () => {
             sourceForm.value = 'hidden';
-        }
+        };
 
         return {
             sources,
             path,
             title,
-            type,
+            pathType,
+            libraryItem,
             createSource,
-            loading,
-            sourceForm,
+            updateSource,
             openForm,
             closeForm,
+            loading,
+            sourceForm
         };
     }
-}
+};
 </script>
+
 
 <template>
     
@@ -75,14 +117,15 @@ export default {
                 <tr>
                     <th>Title</th>
                     <th>Path</th>
-                    <th>Type</th>
+                    <th>pathType</th>
                 </tr>
             </thead>
             <tbody>
                 <tr v-for="source in sources" :key="source.id">
                     <td>{{ source.title }}</td>
                     <td>{{ source.path }}</td>
-                    <td>{{ source.type }}</td>
+                    <td>{{ source.pathType }}</td>
+                    <td>{{ source.libraryItem }}</td>
                 </tr>
             </tbody>
         </table>
@@ -103,13 +146,24 @@ export default {
             </div>
             <div>
                 <label for="type">Type:</label>
-                <select v-model="type" required>
+                <select v-model="pathType" required>
+                    <option value="" disabled>Select a type</option>
+                    <option value="SOURCE">Main Source</option>
+                    <option value="DOWNLOAD">Download</option>
+                    <option value="EXTERNAL">External</option>
+                </select>
+            </div>
+            <div>
+                <label for="type">LibraryItem:</label>
+                <select v-model="libraryItem" required>
                     <option value="" disabled>Select a type</option>
                     <option value="MOVIE">Movie</option>
-                    <option value="TV_SHOW">Tv Shows</option>
-                    <option value="MUSIC">Music</option>
-                    <option value="PHOTO">Photos</option>
+                    <option value="MOVIE_RECORDS">Movie Tv Record</option>
+                    <option value="TV_SHOW">Tv Show</option>
+                    <option value="TV_SHOW_RECORDS">Tv Show Tv Record</option>
                     <option value="EBOOK">e-Books</option>
+                    <option value="MUSIC">Music</option>
+                    <option value="PHOTO">Photo</option>
                 </select>
             </div>
             <button type="submit">Create Source</button>
