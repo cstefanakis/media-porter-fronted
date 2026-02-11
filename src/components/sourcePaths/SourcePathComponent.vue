@@ -11,8 +11,10 @@ export default {
         const libraryItem = ref('');
         const loading = ref(false);
         const sourceForm = ref('hidden');
+        const editId = ref(null);
 
         const createSource = async () => {
+            
             try {
                 const form = {
                     path: path.value,
@@ -20,8 +22,12 @@ export default {
                     pathType: pathType.value,
                     libraryItem: libraryItem.value
                 };
-
-                const response = await axios.post('http://localhost:8081/api/sources', form);
+                const token = localStorage.getItem('token');
+                const response = await axios.post('http://localhost:8081/api/sources', form,{
+                     headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                });
                 sources.value.push(response.data);
 
                 path.value = '';
@@ -53,29 +59,62 @@ export default {
             }
         });
 
-       const updateSource = async (id) => {
-        loading.value = true;
-        try {
-            await axios.put(
-            `http://localhost:8081/api/sources/${id}`,
-            {
-                path: path.value,
-                title: title.value,
-                pathType: pathType.value,
-                libraryItem: libraryItem.value
-            },
-            {
-                headers: {
-                Authorization: localStorage.getItem('token')
-                }
+        const deleteSource = async (id) => {
+    loading.value = true;
+    try {
+        const token = localStorage.getItem('token');
+        await axios.delete(`http://localhost:8081/api/sources/${id}`, {
+            headers: {
+                Authorization: `Bearer ${token}`
             }
+        });
+
+        // Remove from local sources array so the table updates
+        sources.value = sources.value.filter(s => s.id !== id);
+
+    } catch (error) {
+        console.error('Error deleting source:', error);
+    } finally {
+        loading.value = false;
+    }
+};
+
+
+        const updateSource = async (id) => {
+            loading.value = true;
+            try {
+                const token = localStorage.getItem('token');
+
+                const response = await axios.put(
+                    `http://localhost:8081/api/sources/${id}`,
+                {
+                    path: path.value,
+                    title: title.value,
+                    pathType: pathType.value,
+                    libraryItem: libraryItem.value
+                },
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                }
             );
-        } catch (error) {
-            console.error('Error updating source:', error);
-        } finally {
-            loading.value = false;
-        }
-        };
+
+            // Update local array
+            const index = sources.value.findIndex(s => s.id === id);
+            if (index !== -1) {
+                sources.value[index] = response.data;
+            }
+
+        editId.value = null;
+        closeForm();
+
+    } catch (error) {
+        console.error('Error updating source:', error);
+    } finally {
+        loading.value = false;
+    }
+};
 
         const openForm = () => {
             sourceForm.value = 'visible';
@@ -89,6 +128,17 @@ export default {
             sourceForm.value = 'hidden';
         };
 
+        const editSource = (source) => {
+            editId.value = source.id;
+
+            path.value = source.path;
+            title.value = source.title;
+            pathType.value = source.pathType;
+            libraryItem.value = source.libraryItem;
+
+            sourceForm.value = 'visible';
+        };
+
         return {
             sources,
             path,
@@ -99,8 +149,11 @@ export default {
             updateSource,
             openForm,
             closeForm,
+            editSource,
+            deleteSource,
             loading,
-            sourceForm
+            sourceForm,
+            editId,
         };
     }
 };
@@ -126,6 +179,12 @@ export default {
                     <td>{{ source.path }}</td>
                     <td>{{ source.pathType }}</td>
                     <td>{{ source.libraryItem }}</td>
+                    <td>
+                        <button @click="editSource(source)">Edit</button>
+                    </td>
+                    <td>
+                        <button @click="deleteSource(source.id)">delete</button>
+                    </td>
                 </tr>
             </tbody>
         </table>
@@ -135,7 +194,7 @@ export default {
     
     <div :class="sourceForm">
         <button @click="closeForm">Close</button>
-        <form @submit.prevent="createSource">
+        <form @submit.prevent="editId ? updateSource(editId) : createSource()">
             <div>
                 <label for="path">Path:</label>
                 <input type="text" v-model="path" required />
@@ -166,7 +225,9 @@ export default {
                     <option value="PHOTO">Photo</option>
                 </select>
             </div>
-            <button type="submit">Create Source</button>
+            <button type="submit">
+                {{ editId ? 'Update Source' : 'Create Source' }}
+            </button>
         </form>
     </div>     
 </template>
